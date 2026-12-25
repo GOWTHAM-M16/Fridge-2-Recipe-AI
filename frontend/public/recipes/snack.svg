@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#221312"/>
+      <stop offset="100%" stop-color="#06110C"/>
+    </radialGradient>
+    <radialGradient id="snackGlow" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="70%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <ellipse cx="320" cy="204" rx="160" ry="118" fill="#000000" opacity="0.55"/>
+  <circle cx="320" cy="186" r="128" fill="#1B1B1B" stroke="#333333" stroke-width="5"/>
+  <circle cx="320" cy="186" r="102" fill="#131313" stroke="#262626" stroke-width="2"/>
+  <path d="M254 202 Q320 128 386 202 Q350 232 320 226 Q290 232 254 202 Z" fill="url(#snackGlow)"/>
+  <path d="M274 196 Q320 144 366 196" fill="none" stroke="#991B1B" stroke-width="3" opacity="0.55"/>
+  <circle cx="378" cy="208" r="24" fill="#A31C1B" stroke="#2D2D2D" stroke-width="3"/>
+  <ellipse cx="320" cy="166" rx="12" ry="5" transform="rotate(-15 320 166)" fill="#22C55E"/>
+</svg>
