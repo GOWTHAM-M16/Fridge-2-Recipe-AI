@@ -17,6 +17,7 @@ import numpy as np
 from app.core.config import Settings
 
 if TYPE_CHECKING:
+    from app.ai.crop_classifier import CropClassifier
     from app.ai.local_vlm import LocalVLMVerifier
 
 logger = logging.getLogger(__name__)
@@ -565,9 +566,11 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
         settings: Settings,
         *,
         local_vlm: "LocalVLMVerifier | None" = None,
+        crop_classifier: "CropClassifier | None" = None,
     ) -> None:
         self.settings = settings
         self.local_vlm = local_vlm
+        self.crop_classifier = crop_classifier
         self.model_path = settings.YOLO_MODEL_PATH
         self.fridge_model_path = settings.YOLO_FRIDGE_MODEL_PATH
         self.produce_model_path = settings.YOLO_PRODUCE_MODEL_PATH
@@ -717,6 +720,8 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
             self._fridge_model_name = ""
             self._open_vocab_model_name = ""
             self._coco_model_name = ""
+            if self.crop_classifier is not None:
+                self.crop_classifier.unload()
             gc.collect()
             try:
                 import torch
@@ -1092,8 +1097,17 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
             iou_threshold=min(0.40, self.settings.YOLO_NMS_IOU),
         )
 
-        # Offline local VLM visual disambiguation & unknown-food check (when enabled & CUDA ready)
-        if self.local_vlm is not None and deduped and self.local_vlm.enabled:
+        # Use one verifier per scan, preserving YOLO boxes and the baseline fusion rules.
+        if self.crop_classifier is not None and deduped:
+            deduped = self.crop_classifier.refine(
+                image_bgr, deduped, scale_x=scale_x, scale_y=scale_y, device=self._device
+            )
+        elif (
+            self.local_vlm is not None
+            and deduped
+            and self.local_vlm.enabled
+            and self.local_vlm.load_model()
+        ):
             cand_meta: dict[int, tuple[str, list[str]]] = {}
             for idx_d, det_obj in enumerate(deduped):
                 alts: list[str] = []

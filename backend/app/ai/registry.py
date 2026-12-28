@@ -3,6 +3,7 @@
 import asyncio
 import logging
 
+from app.ai import crop_classifier
 from app.ai.gemini_verifier import GeminiVisionVerifier
 from app.ai.llm_service import QwenCookingAssistant
 from app.ai.local_vlm import LocalVLMVerifier
@@ -19,16 +20,23 @@ class AIRegistry:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        crop_dir = crop_classifier.model_directory(settings.ML_MODELS_DIR)
+        use_crops = crop_classifier.active(crop_dir)
         self.local_vlm = LocalVLMVerifier(
             model_dir=settings.SMOLVLM_MODEL_DIR,
-            enabled=settings.SMOLVLM_ENABLED,
+            enabled=settings.SMOLVLM_ENABLED and not use_crops,
             allow_cpu=settings.SMOLVLM_ALLOW_CPU,
             max_verifications=settings.SMOLVLM_MAX_VERIFICATIONS,
         )
-        self.detector: BaseIngredientDetector = YOLOv8IngredientDetector(
+        detector = YOLOv8IngredientDetector(
             settings,
             local_vlm=self.local_vlm,
         )
+        if use_crops:
+            detector.crop_classifier = crop_classifier.CropClassifier(
+                crop_dir, detector.class_mapping.supported_classes
+            )
+        self.detector: BaseIngredientDetector = detector
         self.vector_store = RecipeVectorStore(settings)
         self.llm = QwenCookingAssistant(settings)
         self.gemini = GeminiVisionVerifier(settings)

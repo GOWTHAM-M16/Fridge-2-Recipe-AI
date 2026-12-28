@@ -1,0 +1,134 @@
+{
+  "test_fridge.jpg": {
+    "width": 860, "height": 1335,
+    "spots": [
+      ["broccoli", 8, 214, 206, 374],
+      ["lettuce", 282, 166, 572, 381],
+      ["cauliflower", 139, 312, 355, 505],
+      ["broccoli", 346, 349, 515, 505],
+      ["cauliflower", 499, 381, 662, 504],
+      ["radish", 92, 550, 195, 640],
+      ["radish", 94, 622, 209, 717],
+      ["radish", 1, 624, 103, 717],
+      ["beetroot", 300, 547, 410, 651],
+      ["beetroot", 399, 533, 503, 629],
+      ["red cabbage", 485, 543, 727, 716],
+      ["pomegranate", 684, 586, 826, 717],
+      ["tomato", 171, 754, 273, 844],
+      ["tomato", 46, 942, 126, 1025],
+      ["grapefruit", 512, 760, 630, 857],
+      ["melon", 595, 789, 807, 975],
+      ["carrot", 527, 911, 657, 995],
+      ["bell pepper", 16, 1034, 129, 1197],
+      ["bell pepper", 129, 1037, 206, 1174],
+      ["bell pepper", 197, 1030, 322, 1208],
+      ["cucumber", 687, 1017, 785, 1165]
+    ]
+  },
+  "IMG1 (4).webp": {
+    "width": 740, "height": 1024,
+    "spots": [
+      ["bell pepper", 375, 25, 490, 143],
+      ["banana", 139, 229, 254, 402],
+      ["broccoli", 206, 219, 395, 414],
+      ["orange", 295, 355, 379, 414],
+      ["pomegranate", 64, 390, 190, 497],
+      ["egg", 491, 397, 557, 484],
+      ["egg", 559, 397, 626, 483],
+      ["egg", 623, 404, 691, 484],
+      ["red cabbage", 559, 560, 695, 687],
+      ["brussels sprouts", 403, 737, 471, 800],
+      ["chicken", 36, 856, 293, 1023]
+    ]
+  },
+  "IMG1 (3).webp": {
+    "width": 341, "height": 280,
+    "spots": [
+      ["red cabbage", 32, 40, 100, 108],
+      ["cucumber", 78, 81, 129, 117],
+      ["tomato", 141, 85, 177, 116],
+      ["red onion", 195, 42, 230, 73],
+      ["cauliflower", 221, 60, 273, 115],
+      ["apple", 79, 188, 124, 228]
+    ]
+  },
+  "IMG1 (1).webp": {
+    "width": 414, "height": 612,
+    "spots": [
+      ["bell pepper", 327, 111, 395, 187],
+      ["tomato", 180, 130, 234, 191],
+      ["apple", 37, 216, 99, 276],
+      ["banana", 305, 207, 384, 237],
+      ["bell pepper", 135, 310, 194, 366],
+      ["corn", 175, 282, 261, 314],
+      ["brussels sprouts", 256, 518, 301, 554]
+    ]
+  },
+  "360_F_830885638_jBzMDQRB5niVazWEKAu3R6BIf3y3Ftir.webp": {
+    "width": 500, "height": 250,
+    "spots": [
+      ["bell pepper", 278, 8, 317, 42],
+      ["cabbage", 149, 117, 195, 155],
+      ["cabbage", 197, 119, 244, 154]
+    ]
+  },
+  "360_F_885327124_pg2pKeDnoHioWqxYAPHo64xh187NfsJf.webp": {
+    "width": 720, "height": 360,
+    "spots": [
+      ["grapes", 120, 53, 207, 94],
+      ["bell pepper", 154, 267, 201, 316],
+      ["bell pepper", 272, 187, 315, 219],
+      ["orange", 239, 222, 272, 256],
+      ["lettuce", 383, 121, 437, 166],
+      ["corn", 367, 230, 438, 249]
+    ]
+  },
+  "assortment-healthy-food-fridge_23-2149022051.webp": {
+    "width": 493, "height": 740,
+    "spots": [
+      ["apple", 145, 51, 218, 131],
+      ["apple", 217, 68, 304, 132],
+      ["lemon", 169, 189, 244, 262],
+      ["lemon", 191, 255, 260, 316],
+      ["bell pepper", 32, 349, 115, 458],
+      ["potato", 173, 427, 238, 490],
+      ["lettuce", 285, 407, 472, 560],
+      ["cabbage", 54, 598, 190, 707],
+      ["apple", 182, 610, 256, 674],
+      ["broccoli", 328, 605, 433, 710]
+    ]
+  },
+  "assortment-healthy-food-fridge_23-2149022052.webp": {
+    "width": 500, "height": 751,
+    "spots": [
+      ["tomato", 112, 63, 177, 117],
+      ["tomato", 171, 99, 249, 157],
+      ["asparagus", 195, 223, 325, 574],
+      ["cabbage", 16, 346, 104, 439],
+      ["cabbage", 8, 431, 107, 527],
+      ["apple", 182, 648, 251, 717]
+    ]
+  },
+  "purple-fresh-vegetables-in-refrigerator.webp": {
+    "width": 612, "height": 408,
+    "spots": [
+      ["eggplant", 166, 122, 235, 189],
+      ["red onion", 282, 82, 339, 146],
+      ["red cabbage", 221, 140, 327, 218],
+      ["red onion", 307, 150, 371, 218],
+      ["grapes", 366, 137, 468, 230],
+      ["apple", 260, 296, 331, 361]
+    ]
+  },
+  "vegetable-compartment-of-the-refrigerator-full-of-fresh-vegetables-open-fridge-drawer-filled.webp": {
+    "width": 500, "height": 333,
+    "spots": [
+      ["lettuce", 16, 182, 155, 304],
+      ["tomato", 150, 172, 219, 237],
+      ["tomato", 223, 206, 301, 279],
+      ["red onion", 301, 158, 369, 232],
+      ["beetroot", 359, 186, 440, 267],
+      ["bell pepper", 360, 263, 489, 320]
+    ]
+  }
+}
