@@ -1,1 +1,1 @@
-"""Database configuration, SQLite session, and migrations (Phase 2)."""
+"""Database configuration, SQLite session, and migrations."""

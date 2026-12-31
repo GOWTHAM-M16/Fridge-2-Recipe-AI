@@ -125,8 +125,8 @@ export default function ScannerPage() {
 
   return (
     <AppLayout
-      title="Refrigerator Vision Scanner"
-      subtitle="Upload a photo or capture live from your camera to detect fresh ingredients."
+      title="Scan your fridge"
+      subtitle="Upload a photo or use your camera to identify ingredients."
     >
       <div className="mb-6 flex flex-wrap gap-3">
         <button
@@ -142,7 +142,7 @@ export default function ScannerPage() {
           }`}
         >
           <Upload className="h-4 w-4" />
-          Option A · Upload Image
+          Upload Image
         </button>
 
         <button
@@ -158,7 +158,7 @@ export default function ScannerPage() {
           }`}
         >
           <Camera className="h-4 w-4" />
-          Option B · Device Camera
+          Use Camera
         </button>
       </div>
 
@@ -180,7 +180,6 @@ export default function ScannerPage() {
                   muted
                   className="h-full w-full object-contain"
                 />
-                {/* Cinematic viewfinder corner reticles */}
                 <span className="pointer-events-none absolute left-4 top-4 h-6 w-6 border-l-2 border-t-2 border-[#A31C1B]" />
                 <span className="pointer-events-none absolute right-4 top-4 h-6 w-6 border-r-2 border-t-2 border-[#A31C1B]" />
                 <span className="pointer-events-none absolute bottom-4 left-4 h-6 w-6 border-b-2 border-l-2 border-[#1E8E5A]" />

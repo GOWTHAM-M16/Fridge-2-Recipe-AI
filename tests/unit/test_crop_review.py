@@ -159,7 +159,7 @@ def test_region_fixture_and_one_prediction_per_object(monkeypatch):
     regions = json.loads((PROJECT_ROOT / "tests/fixtures/fridge_regions.json").read_bytes())
     assert len(regions) == 10 and sum(len(r["spots"]) for r in regions.values()) == 82
     for name, scene in regions.items():
-        assert (PROJECT_ROOT / "testing" / name).is_file()
+        assert (PROJECT_ROOT / "tests" / "fixtures" / "fridge" / name).is_file()
         for _, x, y, u, v in scene["spots"]:
             assert 0 <= x < u <= scene["width"] and 0 <= y < v <= scene["height"]
     assert len(matches([["bell pepper", 16, 16, 80, 80]] * 2, [item("capsicum")])) == 1

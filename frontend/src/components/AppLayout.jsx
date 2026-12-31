@@ -54,9 +54,6 @@ export default function AppLayout({ title, subtitle, actions, children }) {
                 <span className="text-sm font-bold uppercase tracking-[0.22em] text-white">
                   Fridge2Recipe<span className="text-[#A31C1B]">-AI</span>
                 </span>
-                <span className="hidden text-[9px] uppercase tracking-[0.25em] text-[#B0B0B0] sm:block">
-                  Precision Culinary Intelligence
-                </span>
               </div>
             </Link>
           </div>

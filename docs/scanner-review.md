@@ -24,7 +24,7 @@ Setup downloads about 780 MiB from [Google's SigLIP model](https://huggingface.c
 
 Run the script without arguments to repeat the test with local files. Use `--report "path\to\FridgeComparison.json"` to replay an earlier report instead of running YOLO. Neither mode changes activation. The comparison bypasses SmolVLM and Gemini.
 
-The 82 selected regions in `tests/fixtures/fridge_regions.json` are partial annotations for the photos in `testing/`. Each match requires the same ingredient family and a box intersection-over-union of at least 0.50. A prediction can match only one region. Some of these photos informed the review thresholds, so this is a regression check. It cannot measure overall accuracy, precision or performance on unseen photos.
+The 82 selected regions in `tests/fixtures/fridge_regions.json` are partial annotations for the photos in `tests/fixtures/fridge/`. Each match requires the same ingredient family and a box intersection-over-union of at least 0.50. A prediction can match only one region. Some of these photos informed the review thresholds, so this is a regression check. It cannot measure overall accuracy, precision or performance on unseen photos.
 
 To switch back, run the command below and restart the backend. The model files stay on disk.
 

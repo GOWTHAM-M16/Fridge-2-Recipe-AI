@@ -1,1 +1,1 @@
-"""Business logic services (Phases 3-12)."""
+"""Business logic services."""

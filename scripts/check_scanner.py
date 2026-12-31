@@ -127,7 +127,7 @@ def compare(settings, directory, report=None):
     with tempfile.TemporaryDirectory() as tmp:
         processor = ImageProcessor(settings.model_copy(update={"STORAGE_DIR": Path(tmp)}))
         for name, target in ref.items():
-            raw = (ROOT / "testing" / name).read_bytes()
+            raw = (ROOT / "tests" / "fixtures" / "fridge" / name).read_bytes()
             image = processor.validate_and_preprocess_upload(raw_bytes=raw, user_id=1)
             if (image.width, image.height) != (target["width"], target["height"]):
                 raise ValueError(f"Unexpected dimensions for {name}")

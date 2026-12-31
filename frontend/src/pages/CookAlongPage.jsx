@@ -170,7 +170,7 @@ export default function CookAlongPage() {
   return (
     <AppLayout
       title={recipe ? `Cook Along: ${recipe.name}` : 'Cook-Along Assistant'}
-      subtitle="Hands-free step navigation, studio chronograph timers, ingredient checklist, and post-cooking rating."
+      subtitle="Check off ingredients, follow each step and set a timer as you cook."
       actions={
         <Link
           to={`/recipes/${recipeId}${scanId ? `?scanId=${scanId}` : ''}`}

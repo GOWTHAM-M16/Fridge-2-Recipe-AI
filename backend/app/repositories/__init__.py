@@ -1,1 +1,1 @@
-"""Repository layer isolating SQLAlchemy queries (Phase 2+)."""
+"""Repository layer isolating SQLAlchemy queries."""

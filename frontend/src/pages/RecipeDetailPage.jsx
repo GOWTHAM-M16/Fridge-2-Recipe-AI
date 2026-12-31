@@ -205,7 +205,6 @@ export default function RecipeDetailPage() {
               )}
 
               <div className="rounded-2xl border border-white/10 bg-[#171717] p-6 shadow-luxury">
-                <p className="eyebrow-label text-[#B0B0B0]">Culinary Sequence</p>
                 <h2 className="mt-1 font-display text-2xl font-semibold text-white">
                   Instructions
                 </h2>
@@ -227,7 +226,6 @@ export default function RecipeDetailPage() {
 
             <aside className="space-y-6 lg:col-span-4">
               <div className="rounded-2xl border border-white/10 bg-[#171717] p-6 shadow-luxury">
-                <p className="eyebrow-label text-[#B0B0B0]">Mise en Place</p>
                 <h2 className="mt-1 font-display text-2xl font-semibold text-white">
                   Ingredients
                 </h2>
@@ -252,7 +250,6 @@ export default function RecipeDetailPage() {
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#171717] p-6 shadow-luxury">
-                <p className="eyebrow-label text-[#B0B0B0]">Nutritional Telemetry</p>
                 <h2 className="mt-1 font-display text-xl font-semibold text-white">
                   Nutrition Information
                 </h2>
@@ -281,7 +278,6 @@ export default function RecipeDetailPage() {
 
           {similar.length > 0 && (
             <section className="mt-12 border-t border-white/10 pt-8">
-              <p className="eyebrow-label text-[#B0B0B0]">Culinary Pairings</p>
               <h2 className="mt-1 mb-5 font-display text-2xl font-semibold text-white">
                 Similar Recipes You Might Enjoy
               </h2>

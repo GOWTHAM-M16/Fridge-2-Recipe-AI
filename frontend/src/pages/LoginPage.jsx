@@ -41,7 +41,7 @@ export default function LoginPage() {
         <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/[0.08] bg-[#06110C] p-8 lg:col-span-5 lg:flex">
           <img
             src="/images/recipes/pasta.jpg"
-            alt="Luxury dark studio pasta"
+            alt="Spaghetti with cherry tomatoes"
             className="absolute inset-0 h-full w-full object-cover opacity-35"
           />
           <div className="relative z-10">
@@ -57,11 +57,10 @@ export default function LoginPage() {
           <div className="relative z-10">
             <p className="eyebrow-label">Member Access</p>
             <h2 className="mt-2 font-display text-4xl font-bold leading-tight text-white">
-              Precision <span className="text-[#A31C1B]">Culinary</span> Workspace
+              Your <span className="text-[#A31C1B]">kitchen</span>
             </h2>
             <p className="mt-3 text-xs leading-relaxed text-[#B0B0B0]">
-              Access your private refrigerator scans, confirmed inventory, and
-              personalized recipe intelligence.
+              Review your fridge scans, update your pantry and find your saved recipes.
             </p>
           </div>
         </div>
@@ -81,7 +80,7 @@ export default function LoginPage() {
             Welcome Back
           </h1>
           <p className="mt-1.5 text-sm text-[#B0B0B0]">
-            Sign in to continue to your kitchen console.
+            Sign in to see your ingredients and recipes.
           </p>
 
           <div className="mt-5">
