@@ -119,6 +119,10 @@ function rectEdgeDistance(pill, boxRect) {
   return Math.hypot(dx, dy)
 }
 
+export function needsReview(box) {
+  return Boolean(box.is_uncertain && !box.is_confirmed && !box.is_rejected && box.id !== 'draft')
+}
+
 /**
  * Compute non-overlapping label pill positions clamped strictly within image boundaries,
  * avoiding both sibling label pills and other ingredient box interiors.
@@ -135,7 +139,10 @@ export function computeNonOverlappingLabelLayouts(
 
   const maxW = displaySize.width
   const maxH = displaySize.height
-  const validBoxes = boxes.filter((b) => Array.isArray(b.bbox) && b.bbox.length === 4)
+  if (maxW < 30 || maxH < 26) return {}
+  const validBoxes = boxes.filter((b) =>
+    Array.isArray(b.bbox) && b.bbox.length === 4 && (!b.is_rejected || b.id === selectedId)
+  )
   const boxDisplayRects = validBoxes.map((b) => ({
     id: b.id,
     rect: originalToDisplayRect(b.bbox, displaySize, originalSize),
@@ -150,16 +157,25 @@ export function computeNonOverlappingLabelLayouts(
     return (b.confidence || 0) - (a.confidence || 0)
   })
 
+  // Give distinct foods priority over multiple instances of the same food.
+  const firstByName = new Map()
+  for (const box of ordered) {
+    if (!firstByName.has(box.name)) firstByName.set(box.name, box)
+  }
+  const repeats = ordered.filter((b) => firstByName.get(b.name) !== b)
   const placed = []
+  // Reserve most of the photo for the actual food, even on a narrow screen.
+  const areaBudget = maxW * maxH * 0.14
+  let covered = 0
   const layoutById = {}
   const pillH = 22
 
-  for (const box of ordered) {
+  for (const box of [...firstByName.values(), ...repeats]) {
     const rect = originalToDisplayRect(box.bbox, displaySize, originalSize)
-    const pct = Math.round((box.confidence || 0) * 100)
-    const suffix = box.is_uncertain && !box.is_confirmed ? ' · Needs Verification' : ''
-    const labelText = `${box.name} · ${pct}%${suffix}`
-    const pillW = Math.min(Math.max(84, Math.ceil(labelText.length * 6.4) + 16), Math.max(84, maxW - 4))
+    const labelText = (box.name || 'Item').replace(/\s*\(verify label\)$/i, '')
+    const review = needsReview(box)
+    const pillW = Math.min(maxW - 4, Math.ceil(labelText.length * 6.5) + 16 + (review ? 12 : 0))
+    if (box.id !== selectedId && covered + pillW * pillH > areaBudget) continue
     const clampX = (x) => Math.max(2, Math.min(maxW - pillW - 2, x))
     const clampY = (y) => Math.max(2, Math.min(maxH - pillH - 2, y))
 
@@ -213,12 +229,11 @@ export function computeNonOverlappingLabelLayouts(
       return !placed.some((existing) => rectsOverlap(probe, existing))
     })
 
-    const pool = nonPillOverlapping.length > 0 ? nonPillOverlapping : uniqueCandidates
-    let chosen = pool[0] || { left: baseLeft, top: clampY(rect.top) }
+    let chosen = null
     let bestScore = Number.POSITIVE_INFINITY
     const idealTop = clampY(rect.top - pillH - 4)
 
-    for (const cand of pool) {
+    for (const cand of nonPillOverlapping) {
       const probe = { left: cand.left, top: cand.top, width: pillW, height: pillH }
       let otherBoxArea = 0
       let ownBoxArea = 0
@@ -231,6 +246,7 @@ export function computeNonOverlappingLabelLayouts(
         }
       }
       const gap = rectEdgeDistance(probe, rect)
+      if (gap > 10 && box.id !== selectedId) continue
       const topBias = Math.abs(cand.top - idealTop) * 0.08
       const score = otherBoxArea * 2.5 + ownBoxArea * 0.5 + gap * 12.0 + topBias
       if (score < bestScore) {
@@ -239,6 +255,9 @@ export function computeNonOverlappingLabelLayouts(
       }
     }
 
+    // Never fall back to colliding labels. The box and inventory stay selectable.
+    if (!chosen) continue
+    covered += pillW * pillH
     const finalRect = { left: chosen.left, top: chosen.top, width: pillW, height: pillH }
     placed.push(finalRect)
     layoutById[box.id] = {
@@ -246,6 +265,7 @@ export function computeNonOverlappingLabelLayouts(
       top: finalRect.top,
       maxWidth: pillW,
       labelText,
+      needsReview: review,
     }
   }
 

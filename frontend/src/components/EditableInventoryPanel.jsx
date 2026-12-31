@@ -7,6 +7,7 @@ export default function EditableInventoryPanel({
   ingredients,
   pantryItems,
   onUpdateIngredient,
+  onLocateIngredient,
   onDeleteIngredient,
   onAddManualIngredient,
   onConfirmAll,
@@ -108,8 +109,8 @@ export default function EditableInventoryPanel({
   }
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-12">
-      <section className="rounded-2xl border border-white/[0.08] bg-[#171717] p-6 shadow-luxury lg:col-span-8">
+    <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#171717] p-4 shadow-luxury sm:p-6 lg:col-span-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
           <div>
             <span className="eyebrow-label">Verified Stock</span>
@@ -197,10 +198,16 @@ export default function EditableInventoryPanel({
                   onBlur={() => hasUnsavedRowChanges(item) && saveRow(item)}
                   className="w-24 rounded-lg border border-white/15 bg-[#171717] px-2.5 py-1.5 text-sm text-white outline-none focus:border-[#A31C1B]"
                 />
-                <span className="rounded-lg border border-white/10 bg-[#171717] px-2.5 py-1 font-mono text-[11px] text-[#B0B0B0]">
-                  {Math.round((item.confidence || 0) * 100)}% ·{' '}
-                  {item.detection_model || item.source || (item.bbox ? 'Boxed' : 'Manual')}
-                </span>
+                {item.bbox && onLocateIngredient && (
+                  <button
+                    type="button"
+                    aria-label={`Locate ${item.name} on photo`}
+                    className="rounded-lg border border-white/15 px-2.5 py-1 text-xs text-white hover:bg-white/10"
+                    onClick={() => onLocateIngredient(item.id)}
+                  >
+                    Locate
+                  </button>
+                )}
                 <span
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
                     item.is_rejected
@@ -212,14 +219,13 @@ export default function EditableInventoryPanel({
                           : 'border-white/15 bg-white/5 text-[#B0B0B0]'
                   }`}
                 >
-                  {item.verification_status ||
-                    (item.is_rejected
-                      ? 'Rejected'
-                      : item.is_confirmed
-                        ? 'User Confirmed'
-                        : item.is_uncertain
-                          ? 'Needs Verification'
-                          : 'Detected')}
+                  {item.is_rejected
+                    ? 'Rejected'
+                    : item.is_confirmed
+                      ? 'Confirmed'
+                      : item.is_uncertain
+                        ? 'Review'
+                        : 'Detected'}
                 </span>
                 <button
                   type="button"
@@ -295,7 +301,7 @@ export default function EditableInventoryPanel({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-white/[0.08] bg-[#171717] p-6 shadow-luxury lg:col-span-4">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#171717] p-4 shadow-luxury sm:p-6 lg:col-span-4">
         <span className="eyebrow-label">Dry &amp; Spice Shelf</span>
         <h2 className="mt-1 font-display text-2xl font-bold text-white">
           Pantry Staples
@@ -364,7 +370,7 @@ export default function EditableInventoryPanel({
               placeholder="Unit"
               value={pantryForm.unit}
               onChange={(e) => setPantryForm((f) => ({ ...f, unit: e.target.value }))}
-              className="flex-1 rounded-xl border border-white/15 bg-[#06110C] px-3 py-2 text-xs text-white placeholder-[#B0B0B0]/60 outline-none focus:border-[#A31C1B]"
+              className="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#06110C] px-3 py-2 text-xs text-white placeholder-[#B0B0B0]/60 outline-none focus:border-[#A31C1B]"
             />
             <button
               type="submit"

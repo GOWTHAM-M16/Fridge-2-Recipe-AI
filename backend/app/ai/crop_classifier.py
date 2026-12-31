@@ -11,7 +11,7 @@ from threading import Lock
 import cv2
 from PIL import Image
 
-from app.ai.yolo_detector import DetectedObject, canonical_ingredient_family
+from app.ai.yolo_detector import DetectedObject, canonical_ingredient_family, review_floor
 
 MODEL_ID = "google/siglip-base-patch16-224"
 REVISION = "7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
@@ -52,21 +52,36 @@ def crop_region(image, bbox, sx, sy):
     return Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
 
 
-def choose_label(det: DetectedObject, names: list[str], logits: list[float]) -> DetectedObject:
+def choose_label(
+    det: DetectedObject, names: list[str], logits: list[float], *, uncertain_below_confidence=0.65
+) -> DetectedObject:
     """Keep ambiguous results and same-family variants intact. Only suggest changes."""
     if len(names) < 2 or len(names) != len(logits) or not all(map(math.isfinite, logits)):
         return det
     leader = max(range(len(names)), key=logits.__getitem__)
     label = names[leader]
     group = canonical_ingredient_family(label)
-    if group == canonical_ingredient_family(det.name):
-        return det
     runner = max(
         (v for n, v in zip(names, logits, strict=True) if canonical_ingredient_family(n) != group),
         default=math.inf,
     )
     score = logits[leader]
     if score < MIN_LOGIT:
+        return det
+    if group == canonical_ingredient_family(det.name):
+        # A generic "pepper" vote cannot resolve the color, or overrule
+        # conflicting local detectors. Never promote a low-scoring crop.
+        if (
+            det.is_uncertain
+            and det.mapping_status == "supported"
+            and label.casefold() == det.name.casefold()
+            and "conflict:" not in det.raw_label
+            and review_floor(uncertain_below_confidence)
+            <= det.confidence
+            < uncertain_below_confidence
+            and score - max(logits[:leader] + logits[leader + 1 :]) >= HIGH_CONFIDENCE_LEAD
+        ):
+            return replace(det, is_uncertain=False)
         return det
     required = HIGH_CONFIDENCE_LEAD if det.confidence >= 0.75 else MIN_LEAD
     if score - runner < required:
@@ -153,7 +168,17 @@ class CropClassifier:
             ) * model.logit_scale.float().exp() + model.logit_bias.float()
             return logits.cpu().tolist()
 
-    def refine(self, image, detections, *, scale_x=1.0, scale_y=1.0, device="cpu", strict=False):
+    def refine(
+        self,
+        image,
+        detections,
+        *,
+        scale_x=1.0,
+        scale_y=1.0,
+        device="cpu",
+        strict=False,
+        uncertain_below_confidence=0.65,
+    ):
         """Preserve the entire original scan if the optional verifier fails."""
         with self._lock:
             if self._failed and not strict:
@@ -173,7 +198,12 @@ class CropClassifier:
                         continue
                     rows = self._classify([c for _, c in batch], device)
                     for (idx, _), logits in zip(batch, rows, strict=True):
-                        result[idx] = choose_label(detections[idx], self.names, logits)
+                        result[idx] = choose_label(
+                            detections[idx],
+                            self.names,
+                            logits,
+                            uncertain_below_confidence=uncertain_below_confidence,
+                        )
                 return result
             except Exception:
                 # Native tokenizer and image processing errors can surface as

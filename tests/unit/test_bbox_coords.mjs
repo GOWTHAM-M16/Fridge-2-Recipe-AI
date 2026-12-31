@@ -51,7 +51,9 @@ test('computeNonOverlappingLabelLayouts keeps labels inside image bounds and avo
   const layouts = computeNonOverlappingLabelLayouts(boxes, displaySize, originalSize, 1)
   const rects = Object.values(layouts)
   assert.equal(rects.length, 3)
-  assert.equal(layouts[2].labelText.includes('Needs Verification'), true)
+  assert.equal(layouts[2].labelText, 'tomato')
+  assert.equal(layouts[2].needsReview, true)
+  assert.equal(layouts[1].needsReview, false)
 
   for (const r of rects) {
     assert.ok(r.left >= 0 && r.left + r.maxWidth <= displaySize.width)
@@ -105,4 +107,34 @@ test('computeNonOverlappingLabelLayouts keeps labels anchored near owning box in
   const broccoliRect = originalToDisplayRect(boxes[1].bbox, displaySize, originalSize)
   assert.ok(broccoliPill.top >= broccoliRect.top - 90)
   assert.ok(broccoliPill.top <= broccoliRect.top + broccoliRect.height + 60)
+})
+
+test('crowded photos keep labels legible and promote the selected box at any size', () => {
+  const original = { width: 740, height: 1024 }
+  const boxes = Array.from({ length: 47 }, (_, i) => ({
+    id: i + 1,
+    name: i % 2 ? 'tomato' : 'red bell pepper',
+    bbox: [20 + i, 270 + i, 186 + i, 420 + i],
+    confidence: 0.93 - i / 100,
+    is_uncertain: i > 20,
+  }))
+  for (const width of [220, 390, 740]) {
+    const size = { width, height: Math.round(width * original.height / original.width) }
+    const first = computeNonOverlappingLabelLayouts(boxes, size, original)
+    const hidden = boxes.find((b) => b.is_uncertain && !first[b.id])
+    assert.ok(hidden)
+    const promoted = computeNonOverlappingLabelLayouts(boxes, size, original, hidden.id)
+    assert.equal(promoted[hidden.id].labelText, hidden.name)
+    assert.equal(promoted[hidden.id].needsReview, true)
+    const rects = Object.values(promoted)
+    for (const [index, a] of rects.entries()) {
+      assert.ok(a.left >= 0 && a.left + a.maxWidth <= width)
+      assert.ok(a.top >= 0 && a.top + 22 <= size.height)
+      assert.doesNotMatch(a.labelText, /%|verification/i)
+      for (const b of rects.slice(index + 1)) {
+        assert.ok(a.left + a.maxWidth <= b.left || b.left + b.maxWidth <= a.left ||
+          a.top + 22 <= b.top || b.top + 22 <= a.top)
+      }
+    }
+  }
 })

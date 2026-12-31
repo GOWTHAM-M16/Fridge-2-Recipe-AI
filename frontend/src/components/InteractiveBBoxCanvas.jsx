@@ -4,6 +4,7 @@ import {
   computeNonOverlappingLabelLayouts,
   displayRectToOriginalBBox,
   originalToDisplayRect,
+  needsReview,
 } from '../utils/bboxCoords'
 
 const HANDLES = ['nw', 'ne', 'sw', 'se']
@@ -15,6 +16,7 @@ export default function InteractiveBBoxCanvas({
   boxes,
   selectedId,
   drawMode,
+  showLabels = true,
   onSelectBox,
   onChangeBoxBBox,
   onCommitBoxBBox,
@@ -164,7 +166,7 @@ export default function InteractiveBBoxCanvas({
         setDrawingRect(null)
       } else if (
         (interaction.mode === 'move' || interaction.mode === 'resize') &&
-        interaction.latestBBox
+        interaction.latestBBox.some((v, i) => v !== interaction.initialBBox[i])
       ) {
         onCommitBoxBBox?.(interaction.boxId, interaction.latestBBox)
       }
@@ -189,8 +191,9 @@ export default function InteractiveBBoxCanvas({
   ])
 
   const originalSize = { width: originalWidth, height: originalHeight }
+  const visibleBoxes = boxes.filter((b) => b.bbox && (b.id === selectedId || (showLabels && !b.is_rejected)))
   const labelLayouts = computeNonOverlappingLabelLayouts(
-    boxes,
+    visibleBoxes,
     displaySize,
     originalSize,
     selectedId
@@ -221,22 +224,17 @@ export default function InteractiveBBoxCanvas({
           className="block max-h-[540px] w-auto max-w-full object-contain"
         />
 
-        {boxes.map((box) => {
-          if (!box.bbox) return null
+        {visibleBoxes.map((box) => {
           const rect = originalToDisplayRect(box.bbox, displaySize, originalSize)
           const isSelected = box.id === selectedId
-          const isRejected = Boolean(box.is_rejected)
-          const needsVerify = box.is_uncertain && !box.is_confirmed && !isRejected
-
+          const needsVerify = needsReview(box)
           const borderClass = isSelected
             ? 'border-[#A31C1B] bg-[#A31C1B]/20 ring-2 ring-white/85 shadow-[0_0_20px_rgba(163,28,27,0.55)] z-20'
-            : isRejected
-              ? 'border-dashed border-neutral-500/75 bg-neutral-900/35 opacity-55 z-0'
-              : box.is_confirmed
-                ? 'border-[#22c55e] bg-[#1E8E5A]/15 z-10'
-                : needsVerify
-                  ? 'border-dashed border-[#F59E0B] bg-[#F59E0B]/10 z-10'
-                  : 'border-[#A31C1B]/90 bg-[#A31C1B]/12 z-10'
+            : box.is_confirmed
+              ? 'border-emerald-400/70 z-10'
+              : needsVerify
+                ? 'border-dashed border-amber-400/90 z-10'
+                : 'border-white/40 hover:border-white z-10'
 
           return (
             <div
@@ -248,10 +246,13 @@ export default function InteractiveBBoxCanvas({
                 width: `${rect.width}px`,
                 height: `${rect.height}px`,
               }}
-              className={`absolute border-2 transition-colors ${borderClass} ${
+              className={`absolute ${isSelected ? 'border-2' : 'border'} transition-colors ${borderClass} ${
                 drawMode ? 'pointer-events-none' : 'cursor-move'
               }`}
             >
+              {needsVerify && !labelLayouts[box.id] && (
+                <span aria-hidden="true" className="absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-400 ring-1 ring-black/60" />
+              )}
               {isSelected &&
                 !drawMode &&
                 HANDLES.map((handle) => {
@@ -273,26 +274,27 @@ export default function InteractiveBBoxCanvas({
           )
         })}
 
-        {boxes.map((box) => {
+        {visibleBoxes.map((box) => {
           const layout = labelLayouts[box.id]
           if (!layout) return null
           const isSelected = box.id === selectedId
-          const isRejected = Boolean(box.is_rejected)
-          const needsVerify = box.is_uncertain && !box.is_confirmed && !isRejected
+          const needsVerify = layout.needsReview
 
-          const labelBg = isSelected
-            ? 'bg-[#A31C1B] text-white z-30'
-            : isRejected
-              ? 'bg-neutral-800/90 text-neutral-400 border border-neutral-600 line-through opacity-75 z-10'
+          const labelBg = box.is_rejected
+            ? 'bg-neutral-800/90 text-neutral-300 line-through z-30'
+            : isSelected
+              ? 'bg-[#A31C1B] text-white z-30'
               : box.is_confirmed
                 ? 'bg-[#1E8E5A] text-white z-20'
-                : needsVerify
-                  ? 'bg-[#78350F]/95 text-[#FEF3C7] border border-[#F59E0B] z-20'
-                  : 'bg-[#171717]/95 text-white border border-[#A31C1B] z-20'
+                : 'bg-neutral-950/85 text-white z-20'
 
           return (
             <button
               key={`label-${box.id}`}
+              aria-label={`${layout.labelText}${needsVerify ? ', review' : ''}`}
+              aria-pressed={isSelected}
+              title={layout.labelText}
+              disabled={drawMode}
               type="button"
               onClick={(e) => {
                 e.stopPropagation()
@@ -301,13 +303,14 @@ export default function InteractiveBBoxCanvas({
               style={{
                 left: `${layout.left}px`,
                 top: `${layout.top}px`,
-                maxWidth: `${layout.maxWidth}px`,
+                width: `${layout.maxWidth}px`,
               }}
-              className={`absolute truncate rounded px-2 py-0.5 font-mono text-[10px] font-semibold leading-tight tracking-wide shadow transition ${labelBg} ${
+              className={`absolute flex h-[22px] items-center justify-center gap-1 rounded-md px-1.5 font-mono text-[10px] font-semibold leading-tight shadow transition ${labelBg} ${
                 drawMode ? 'pointer-events-none' : 'cursor-pointer'
               }`}
             >
-              {layout.labelText}
+              {needsVerify && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />}
+              <span className="truncate">{layout.labelText}</span>
             </button>
           )
         })}

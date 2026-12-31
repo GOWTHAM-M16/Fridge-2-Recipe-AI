@@ -1,11 +1,17 @@
-# Try offline ingredient review
+# Reviewing a scan
+
+The amber dot and dashed outline mark a suggestion for review. Choose **Next review** to step through these items, **Selected only** to isolate a box, or **Locate** in the inventory to find an ingredient. Selecting a box shows its label and score when available. Crowded photos show fewer labels but keep the full list of ingredients.
+
+At the default 65% threshold, two independent detectors can resolve a 60–64% suggestion when they agree on the name and location. A strong local crop check can also resolve a borderline match. Weak predictions, conflicting labels and local AI corrections stay available for review. A **Detected** item still needs your confirmation before it goes into a recipe.
+
+## Optional offline crop review
 
 Use the project's existing Windows checkout and Python environment. The trained YOLO weights are local to that checkout. Stop the running backend before setup to free GPU memory.
 
 ```powershell
 Set-Location C:\Fridge-2-Recipe
-git fetch origin
-git switch scanner-crop-review
+git switch main
+git pull --ff-only origin main
 .\backend\.venv\Scripts\python.exe .\scripts\check_scanner.py --setup
 ```
 

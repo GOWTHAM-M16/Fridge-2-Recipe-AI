@@ -215,6 +215,43 @@ def deduplicate_detections(
     return [det for _, det in kept]
 
 
+def review_floor(threshold: float) -> float:
+    """Allow corroboration only within five points of the normal cutoff."""
+    return max(0.60, threshold - 0.05)
+
+
+def _independent_agreement(
+    name: str,
+    bbox: list[float],
+    candidates: list[tuple[str, float, int, DetectedObject, bool]],
+    threshold: float,
+) -> bool:
+    """Require two distinct detectors to localize and name the same item."""
+    # A second pass of the same weights or a non-seeding auditor is not a vote.
+    votes = []
+    for tier, _, _, det, can_seed in candidates:
+        if (
+            not can_seed
+            or not det.model_name
+            or det.mapping_status != "supported"
+            or det.name.casefold() != name.casefold()
+            or det.confidence < max(0.55, threshold - 0.10)
+            or compute_box_overlap(det.bbox, bbox)[0] < 0.60
+        ):
+            continue
+        family = tier.removesuffix("_rare")
+        for other_tier, other in votes:
+            if (
+                family != other_tier
+                and det.model_name != other.model_name
+                and max(det.confidence, other.confidence) >= review_floor(threshold)
+                and compute_box_overlap(det.bbox, other.bbox)[0] >= 0.60
+            ):
+                return True
+        votes.append((family, det))
+    return False
+
+
 def fuse_cross_model_detections(
     candidates: list[tuple[str, float, int, DetectedObject, bool]],
     *,
@@ -324,22 +361,6 @@ def fuse_cross_model_detections(
                 spec_non12.sort(key=lambda kv: max(x[3].confidence for x in kv[1]), reverse=True)
                 win_fam, win_cands = spec_non12[0]
 
-        max_win_conf = max(c[3].confidence for c in win_cands)
-        has_conflict = False
-        alt_names: list[str] = []
-        for sec_fam, _ in ranked:
-            if sec_fam == win_fam:
-                continue
-            sec_top_conf = max(c[3].confidence for c in fam_members[sec_fam])
-            is_known_pair = frozenset({win_fam, sec_fam}) in KNOWN_CONFUSION_FAMILIES
-            if (
-                (sec_top_conf >= 0.38 and max_win_conf < 0.85)
-                or (sec_top_conf >= 0.34 and max_win_conf < 0.72)
-                or (is_known_pair and sec_top_conf >= 0.36)
-            ):
-                has_conflict = True
-                alt_names.append(fam_members[sec_fam][0][3].name)
-
         win_cands_sorted = sorted(
             win_cands,
             key=lambda c: (
@@ -350,6 +371,36 @@ def fuse_cross_model_detections(
             reverse=True,
         )
         chosen_det = win_cands_sorted[0][3]
+
+        # A strong family vote (e.g. pepper) cannot lend its score to a
+        # more specific label (e.g. red bell pepper) from a different model.
+        chosen_conf = chosen_det.confidence
+        has_conflict = False
+        weak_alternative = False
+        alt_names: list[str] = []
+        for sec_fam, _ in ranked:
+            if sec_fam == win_fam:
+                continue
+            sec_top_conf = max(c[3].confidence for c in fam_members[sec_fam])
+            is_known_pair = frozenset({win_fam, sec_fam}) in KNOWN_CONFUSION_FAMILIES
+            if (
+                sec_top_conf >= max(0.50, chosen_conf - 0.20)
+                or (sec_top_conf >= 0.38 and chosen_conf < 0.85)
+                or (sec_top_conf >= 0.34 and chosen_conf < 0.72)
+                or (is_known_pair and sec_top_conf >= 0.36)
+            ):
+                # A lone, weak alternative can be outvoted. Preserve known
+                # lookalikes, close calls and corroborated competing labels.
+                weak_alternative = (
+                    not has_conflict
+                    and not is_known_pair
+                    and len(fam_members[sec_fam]) == 1
+                    and chosen_conf >= uncertain_below_confidence
+                    and sec_top_conf < 0.45
+                    and chosen_conf - sec_top_conf >= 0.25
+                )
+                has_conflict = True
+                alt_names.append(fam_members[sec_fam][0][3].name)
 
         best_box = chosen_det.bbox
         best_area = compute_box_area(best_box)
@@ -363,10 +414,16 @@ def fuse_cross_model_detections(
                     best_box = cdet.bbox
                     best_area = c_area
 
+        agreed = _independent_agreement(
+            chosen_det.name, best_box, win_cands, uncertain_below_confidence
+        )
+        if agreed and weak_alternative:
+            has_conflict = False
+            alt_names.clear()
         is_uncertain = (
-            chosen_det.mapping_status == "uncertain"
+            chosen_det.mapping_status != "supported"
             or has_conflict
-            or max_win_conf < uncertain_below_confidence
+            or (chosen_conf < uncertain_below_confidence and not agreed)
         )
         raw_lbl = (
             f"{chosen_det.name} (conflict: {', '.join(alt_names[:2])})"
@@ -377,7 +434,7 @@ def fuse_cross_model_detections(
             DetectedObject(
                 name=chosen_det.name,
                 raw_label=raw_lbl,
-                confidence=round(max_win_conf, 4),
+                confidence=round(chosen_conf, 4),
                 bbox=best_box,
                 mapping_status=chosen_det.mapping_status,
                 is_uncertain=is_uncertain,
@@ -886,9 +943,6 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
         conf_threshold: float | None = None,
     ) -> DetectionResult:
         """Run food YOLO inference with strict NMS, border filtering, and uncertainty flagging."""
-        if not self.is_loaded:
-            self.load_model()
-
         threshold = (
             conf_threshold
             if conf_threshold is not None
@@ -906,6 +960,10 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
                 detection_ms=0.0,
                 model_name=self._loaded_model_name or self.model_path.name,
             )
+
+        # Reject featureless frames before loading any detector weights.
+        if not self.is_loaded:
+            self.load_model()
 
         start = time.perf_counter()
         all_candidates: list[tuple[str, float, int, DetectedObject, bool]] = []
@@ -1100,7 +1158,8 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
         # Use one verifier per scan, preserving YOLO boxes and the baseline fusion rules.
         if self.crop_classifier is not None and deduped:
             deduped = self.crop_classifier.refine(
-                image_bgr, deduped, scale_x=scale_x, scale_y=scale_y, device=self._device
+                image_bgr, deduped, scale_x=scale_x, scale_y=scale_y, device=self._device,
+                uncertain_below_confidence=self.settings.YOLO_UNCERTAIN_BELOW_CONFIDENCE,
             )
         elif (
             self.local_vlm is not None
@@ -1163,7 +1222,21 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
                 new_name = str(v["name"])
                 new_raw = str(v["raw_label"])
                 new_status = str(v.get("mapping_status", d.mapping_status))
-                new_unc = bool(v.get("is_uncertain", d.is_uncertain))
+                changed = new_name.casefold() != d.name.casefold()
+                # Preserve the fusion decision. A local verifier must explicitly
+                # agree with a supported, borderline prediction to clear review.
+                agrees = (
+                    bool(v.get("vlm_agrees"))
+                    and d.is_uncertain
+                    and d.confidence >= review_floor(self.settings.YOLO_UNCERTAIN_BELOW_CONFIDENCE)
+                    and d.confidence < self.settings.YOLO_UNCERTAIN_BELOW_CONFIDENCE
+                )
+                new_unc = (
+                    changed
+                    or bool(v.get("conflict"))
+                    or new_status != "supported"
+                    or (bool(v.get("is_uncertain", d.is_uncertain)) and not agrees)
+                )
                 if new_name == "unknown food":
                     new_name = "Unknown / Unrecognized Food"
                     new_status = "unknown_food"
@@ -1184,8 +1257,8 @@ class YOLOv8IngredientDetector(BaseIngredientDetector):
                             confidence=d.confidence,
                             bbox=d.bbox,
                             mapping_status=new_status,
-                            is_uncertain=new_unc or d.confidence < self.settings.YOLO_UNCERTAIN_BELOW_CONFIDENCE,
-                            model_name=d.model_name,
+                            is_uncertain=new_unc,
+                            model_name="SmolVLM" if changed else d.model_name,
                         ),
                     )
                 )

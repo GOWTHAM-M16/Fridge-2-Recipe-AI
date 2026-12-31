@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 
 class BoundingBox(BaseModel):
@@ -47,6 +47,22 @@ class DetectedIngredientResponse(BaseModel):
     unit: str | None = None
     created_at: datetime
     updated_at: datetime
+
+    @computed_field
+    @property
+    def label_confidence(self) -> float | None:
+        """The stored detector score need not belong to the displayed label."""
+        if self.source == "manual" or self.detection_model == "SmolVLM":
+            return None
+        if self.source == "gemini" or (self.detection_model or "").endswith("+gemini"):
+            return self.confidence
+        # Also support scans saved before the verifier was named in the model field.
+        raw = (self.raw_label or "").casefold()
+        if self.name.casefold().startswith("unknown") or any(
+            tag in raw for tag in ("(verified from ", "(verified crop)", "(crop review,", "(identified crop)")
+        ):
+            return None
+        return self.confidence
 
     @model_validator(mode="before")
     @classmethod

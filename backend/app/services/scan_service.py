@@ -486,11 +486,9 @@ class ScanService:
                 is_unknown = vlm_name.strip().lower() in {"unknown food", "unknown / unrecognized food"}
                 canon_name = "Unknown / Unrecognized Food" if is_unknown else vlm_name
                 vlm_status = "unknown_food" if is_unknown else "vlm_verified"
-                vlm_conf = (
-                    top.confidence
-                    if top is not None
-                    else (0.25 if is_unknown else 0.48)
-                )
+                # Preserve a proposal score for ranking only. A verifier-only
+                # candidate has no underlying detector score.
+                vlm_conf = top.confidence if top is not None else 0.0
                 vlm_box = (
                     top.bbox_in_original
                     if top is not None
@@ -526,6 +524,12 @@ class ScanService:
                 candidates.insert(0, gemini_candidate)
                 top = gemini_candidate
 
+        crop_model = f"crop:{det_res.model_name}"
+        if top and top.mapping_status == "gemini_verified":
+            crop_model = top.mapping_status
+        elif top and top.mapping_status in {"vlm_verified", "unknown_food"}:
+            crop_model = "SmolVLM"
+
         updated_ingredient_resp: DetectedIngredientResponse | None = None
 
         if target_ingredient is not None:
@@ -545,11 +549,7 @@ class ScanService:
                 target_ingredient.source = (
                     "gemini" if top.mapping_status == "gemini_verified" else "crop"
                 )
-                target_ingredient.detection_model = (
-                    top.mapping_status
-                    if top.mapping_status == "gemini_verified"
-                    else f"crop:{det_res.model_name}"
-                )
+                target_ingredient.detection_model = crop_model
                 target_ingredient.is_uncertain = top.is_uncertain
                 target_ingredient.is_confirmed = False
                 target_ingredient.is_rejected = False
@@ -572,11 +572,7 @@ class ScanService:
                     x_max=sx2,
                     y_max=sy2,
                     source="gemini" if top.mapping_status == "gemini_verified" else "crop",
-                    detection_model=(
-                        top.mapping_status
-                        if top.mapping_status == "gemini_verified"
-                        else f"crop:{det_res.model_name}"
-                    ),
+                    detection_model=crop_model,
                     is_confirmed=False,
                     is_uncertain=top.is_uncertain,
                     is_rejected=False,
@@ -674,7 +670,10 @@ class ScanService:
         prev_bbox = (ingredient.x_min, ingredient.y_min, ingredient.x_max, ingredient.y_max)
 
         fields = payload.model_fields_set
+        previous_source = ingredient.source
         if "name" in fields and payload.name is not None:
+            if payload.name.strip().casefold() != ingredient.name.strip().casefold():
+                ingredient.source = "manual"
             ingredient.name = payload.name
         if "bbox" in fields and payload.bbox is not None:
             self._validate_bbox_against_scan(payload.bbox, scan)
@@ -741,7 +740,7 @@ class ScanService:
                 original_label=prev_raw if feedback_action in ("label_corrected", "rejected") else prev_name,
                 corrected_label=None if feedback_action == "rejected" else saved.name,
                 confidence=saved.confidence,
-                detection_source=saved.source,
+                detection_source=previous_source,
                 detection_model=saved.detection_model,
                 bbox=next_bbox,
                 verification_status=saved.verification_status,

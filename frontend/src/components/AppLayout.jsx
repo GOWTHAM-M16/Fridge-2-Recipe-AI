@@ -51,7 +51,7 @@ export default function AppLayout({ title, subtitle, actions, children }) {
                 <ChefHat className="h-5 w-5" />
               </span>
               <div className="flex flex-col">
-                <span className="text-sm font-bold uppercase tracking-[0.22em] text-white">
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-white sm:text-sm sm:tracking-[0.22em]">
                   Fridge2Recipe<span className="text-[#A31C1B]">-AI</span>
                 </span>
               </div>
@@ -87,7 +87,7 @@ export default function AppLayout({ title, subtitle, actions, children }) {
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#06110C] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B0B0B0] transition hover:border-[#A31C1B] hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5 text-[#A31C1B]" />
-              Logout
+              <span className="max-[379px]:sr-only">Logout</span>
             </button>
           </div>
         </div>

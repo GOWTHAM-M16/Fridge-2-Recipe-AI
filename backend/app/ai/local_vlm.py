@@ -356,6 +356,7 @@ class LocalVLMVerifier:
                 or canon in VISUAL_CONFUSION_TWINS
                 or tier in {"T3", "COCO", "T2_rare", "T4_rare"}
                 or conf < 0.62
+                or bool(item.get("is_uncertain"))
             )
             if not is_risk:
                 continue
@@ -438,6 +439,15 @@ class LocalVLMVerifier:
             cur_lo = scores.get(raw_base, 0.0)
             best_c = max(scores, key=lambda k: scores[k])
             best_lo = scores[best_c]
+            # A "verified" crop may be a correction or a near tie. Only
+            # explicit support for the existing name counts as agreement.
+            runner = max((v for k, v in scores.items() if k != raw_base), default=-float("inf"))
+            item["vlm_agrees"] = (
+                best_c == raw_base
+                and cur_lo >= 2.2
+                and cur_lo - runner >= 1.0
+                and normalize_fn(raw_base) == canon
+            )
 
             # Bell pepper vs tomato specialized check when red_bell_pepper is strong (> +2.5) and margin tight or box tall/conflicted
             if (

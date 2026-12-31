@@ -112,6 +112,8 @@ def test_correction_feedback_logs_anonymized_events_and_respects_opt_out(tmp_pat
             json={"name": "apple", "is_confirmed": True, "is_uncertain": False},
         )
         assert upd.status_code == 200
+        assert upd.json()["label_confidence"] is None
+        assert upd.json()["source"] == "manual"
 
         # 2. Delete false positive
         rem = client.delete(

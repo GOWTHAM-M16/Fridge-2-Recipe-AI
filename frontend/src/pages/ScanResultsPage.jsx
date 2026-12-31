@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowRight,
@@ -37,6 +37,7 @@ import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import InteractiveBBoxCanvas from '../components/InteractiveBBoxCanvas'
 import LoadingSpinner from '../components/LoadingSpinner'
+import { needsReview } from '../utils/bboxCoords'
 
 export default function ScanResultsPage() {
   const { scanId } = useParams()
@@ -53,6 +54,8 @@ export default function ScanResultsPage() {
   const [verifyingUncertain, setVerifyingUncertain] = useState(false)
   const [rescanning, setRescanning] = useState(false)
 
+  const photoRef = useRef(null)
+  const [showLabels, setShowLabels] = useState(true)
   const [selectedId, setSelectedId] = useState(null)
   const [drawMode, setDrawMode] = useState(false)
   const [draftBox, setDraftBox] = useState(null)
@@ -101,6 +104,18 @@ export default function ScanResultsPage() {
 
   const allBoxes = [...(scan?.ingredients || []), ...(draftBox ? [draftBox] : [])]
   const selectedBox = allBoxes.find((item) => item.id === selectedId) || null
+
+  const score = selectedBox?.label_confidence
+  const labelEdited = selectedBox && draftLabel.trim().toLowerCase() !== selectedBox.name.toLowerCase()
+
+  function selectRegion(id) {
+    const item = allBoxes.find((b) => b.id === id)
+    if (!item) return
+    setDrawMode(false)
+    setSelectedId(id)
+    setDraftLabel(id === 'draft' ? '' : item.name)
+    setCropResult(null)
+  }
 
   const handleChangeBoxBBox = useCallback((boxId, nextBBox) => {
     if (boxId === 'draft') {
@@ -167,6 +182,7 @@ export default function ScanResultsPage() {
     }
     setDraftBox(draft)
     setSelectedId('draft')
+    setDraftLabel('')
     setDrawMode(false)
     setCropResult(null)
     setNotice('Region drawn. Click "Analyze Selected Region" or save an ingredient label.')
@@ -208,9 +224,7 @@ export default function ScanResultsPage() {
       if (res.detected && res.top_detection) {
         setDraftLabel(res.top_detection.name)
         setNotice(
-          `Detected "${res.top_detection.name}" (${Math.round(
-            res.top_detection.confidence * 100
-          )}% confidence) in ${res.total_ms} ms. Confirm or correct below.`
+          `Detected "${res.top_detection.name}" in ${res.total_ms} ms. Confirm or correct below.`
         )
       } else {
         setNotice(
@@ -232,6 +246,8 @@ export default function ScanResultsPage() {
         prev ? { ...prev, ingredients: [...prev.ingredients, created] } : prev
       )
       setSelectedId(created.id)
+      setDraftLabel(created.name)
+      setCropResult(null)
     } catch (err) {
       setError(extractApiError(err, 'Could not add manual ingredient.'))
     }
@@ -239,7 +255,7 @@ export default function ScanResultsPage() {
 
   async function handleSaveManualOrConfirm() {
     if (!selectedBox) return
-    const label = (draftLabel || selectedBox.name || '').trim()
+    const label = draftLabel.trim()
     if (!label) {
       setError('Enter an ingredient name before saving.')
       return
@@ -269,6 +285,8 @@ export default function ScanResultsPage() {
     if (boxId === 'draft') {
       setDraftBox(null)
       setSelectedId(scan?.ingredients?.[0]?.id ?? null)
+      setDraftLabel(scan?.ingredients?.[0]?.name || '')
+      setCropResult(null)
       return
     }
     try {
@@ -276,7 +294,11 @@ export default function ScanResultsPage() {
       setScan((prev) => {
         if (!prev) return prev
         const remaining = prev.ingredients.filter((i) => i.id !== boxId)
-        setSelectedId(remaining[0]?.id ?? null)
+        if (boxId === selectedId) {
+          setSelectedId(remaining[0]?.id ?? null)
+          setDraftLabel(remaining[0]?.name || '')
+          setCropResult(null)
+        }
         return { ...prev, ingredients: remaining }
       })
     } catch (err) {
@@ -289,7 +311,7 @@ export default function ScanResultsPage() {
     (item) => item.is_confirmed && !item.is_rejected
   )
   const uncertainItems = scanIngredients.filter(
-    (item) => item.is_uncertain && !item.is_confirmed && !item.is_rejected && item.bbox
+    (item) => needsReview(item) && item.bbox
   )
   const recognizedPendingIds = scanIngredients
     .filter(
@@ -308,10 +330,11 @@ export default function ScanResultsPage() {
     try {
       const refreshed = await rescanScanImage(scanId)
       setScan(refreshed)
-      if (refreshed.ingredients?.length > 0) {
-        setSelectedId(refreshed.ingredients[0].id)
-        setDraftLabel(refreshed.ingredients[0].name)
-      }
+      setSelectedId(refreshed.ingredients?.[0]?.id ?? null)
+      setDraftLabel(refreshed.ingredients?.[0]?.name || '')
+      setCropResult(null)
+      setDraftBox(null)
+      setDrawMode(false)
       setNotice(
         `Local AI rescan completed (${refreshed.model_name || 'YOLO'}) in ${refreshed.detection_ms} ms.`
       )
@@ -598,45 +621,68 @@ export default function ScanResultsPage() {
               </div>
 
               {imageUrl && (
-                <InteractiveBBoxCanvas
-                  imageUrl={imageUrl}
-                  originalWidth={scan.image_width}
-                  originalHeight={scan.image_height}
-                  boxes={allBoxes}
-                  selectedId={selectedId}
-                  drawMode={drawMode}
-                  onSelectBox={(id) => {
-                    setSelectedId(id)
-                    const match = allBoxes.find((b) => b.id === id)
-                    if (match) setDraftLabel(match.name)
-                  }}
-                  onChangeBoxBBox={handleChangeBoxBBox}
-                  onCommitBoxBBox={handleCommitBoxBBox}
-                  onCreateDraftBox={handleCreateDraftBox}
-                />
+                <div ref={photoRef} className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+                    <span aria-live="polite" className="flex items-center gap-2 text-neutral-200">
+                      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${uncertainItems.length ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+                      {uncertainItems.length} to review
+                    </span>
+                    {uncertainItems.length > 0 && (
+                      <button
+                        type="button"
+                        className="rounded-lg border border-amber-400/30 px-3 py-2 text-amber-200 hover:bg-amber-400/10"
+                        onClick={() => {
+                          const current = uncertainItems.findIndex((item) => item.id === selectedId)
+                          selectRegion(uncertainItems[(current + 1) % uncertainItems.length].id)
+                        }}
+                      >
+                        Next review
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={showLabels && !selectedBox?.bbox}
+                      className="ml-auto rounded-lg border border-white/15 px-3 py-2 text-white hover:bg-white/10 disabled:opacity-50"
+                      onClick={() => setShowLabels((visible) => !visible)}
+                    >
+                      {showLabels ? 'Selected only' : 'Show labels'}
+                    </button>
+                  </div>
+                  <InteractiveBBoxCanvas
+                    imageUrl={imageUrl}
+                    originalWidth={scan.image_width}
+                    originalHeight={scan.image_height}
+                    boxes={allBoxes}
+                    selectedId={selectedId}
+                    drawMode={drawMode}
+                    showLabels={showLabels || !selectedBox?.bbox}
+                    onSelectBox={selectRegion}
+                    onChangeBoxBBox={handleChangeBoxBBox}
+                    onCommitBoxBBox={handleCommitBoxBBox}
+                    onCreateDraftBox={handleCreateDraftBox}
+                  />
+                </div>
               )}
             </div>
 
             <aside className="space-y-4 lg:col-span-4">
               <div className="rounded-2xl border border-white/10 bg-[#171717] p-6 shadow-luxury">
-                <p className="eyebrow-label text-[#B0B0B0]">Region Telemetry</p>
                 <h2 className="mt-1 font-display text-2xl font-semibold text-white">
-                  Selected Region Inspector
+                  Selected ingredient
                 </h2>
                 {selectedBox ? (
                   <div className="mt-5 space-y-4">
                     {selectedBox.bbox && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#06110C] px-3.5 py-2.5 font-mono text-[11px] text-[#B0B0B0]">
-                        <span>
-                          <span className="text-[#A31C1B]">conf</span>:{' '}
-                          <strong className="text-white">
-                            {Math.round((selectedBox.confidence || 0) * 100)}%
-                          </strong>
-                          {' · '}
-                          <span className="text-[#B0B0B0]">
-                            {selectedBox.detection_model || selectedBox.source || 'yolo'}
-                          </span>
-                        </span>
+                        <strong className="text-white">
+                          {selectedBox.id === 'draft'
+                            ? 'New selection'
+                            : labelEdited || selectedBox.source === 'manual'
+                              ? 'Manual label'
+                              : Number.isFinite(score)
+                                ? `${Math.round(score * 100)}% confidence`
+                                : 'No score for this label'}
+                        </strong>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
                             selectedBox.is_rejected
@@ -658,6 +704,15 @@ export default function ScanResultsPage() {
                                   : 'Detected')}
                         </span>
                       </div>
+                    )}
+                    {needsReview(selectedBox) && !labelEdited && (
+                      <p className="text-sm leading-relaxed text-amber-100">
+                        {selectedBox.raw_label?.includes('(conflict:')
+                          ? 'The models disagree about this item. Check the highlighted area.'
+                          : !Number.isFinite(score) && selectedBox.source !== 'manual'
+                            ? 'The suggested name has no reliable score. Confirm or correct it below.'
+                            : 'Check the highlighted item and correct its name if needed.'}
+                      </p>
                     )}
                     <div>
                       <label
@@ -714,9 +769,7 @@ export default function ScanResultsPage() {
                         </p>
                         <p className="mt-1">
                           {cropResult.detected && cropResult.top_detection
-                            ? `Top match: ${cropResult.top_detection.name} (${Math.round(
-                                cropResult.top_detection.confidence * 100
-                              )}%)`
+                            ? `Top match is ${cropResult.top_detection.name}`
                             : 'No supported ingredient detected in crop.'}
                         </p>
                       </div>
@@ -735,6 +788,10 @@ export default function ScanResultsPage() {
             scanId={scanId}
             ingredients={scan.ingredients || []}
             pantryItems={pantryItems}
+            onLocateIngredient={(id) => {
+              selectRegion(id)
+              photoRef.current?.scrollIntoView({ block: 'center' })
+            }}
             onUpdateIngredient={handleUpdateIngredient}
             onDeleteIngredient={handleDeleteBox}
             onAddManualIngredient={handleAddManualIngredient}
