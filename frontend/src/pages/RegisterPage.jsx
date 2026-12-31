@@ -68,12 +68,11 @@ export default function RegisterPage() {
           </span>
         </Link>
 
-        <span className="eyebrow-label">Create Private Profile</span>
         <h1 className="mt-1 font-display text-4xl font-bold text-white">
-          Join the Kitchen
+          Create an account
         </h1>
         <p className="mt-1.5 text-sm text-[#B0B0B0]">
-          Private kitchen profile for your refrigerator scans, pantry staples, and favorite recipes.
+          Save your fridge scans, pantry items and favorite recipes.
         </p>
 
         <div className="mt-5">

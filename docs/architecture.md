@@ -1,29 +1,25 @@
-# Fridge2Recipe-AI Architecture
+# How Fridge2Recipe uses a scan
 
-## Overview
-Fridge2Recipe-AI is a local-first AI culinary and refrigerator ingredient intelligence platform designed to operate offline without mandatory external API keys once dependencies and model weights are installed.
+A prediction is a suggestion. The user decides which ingredients enter the confirmed inventory. For example, if the scanner labels a red pepper as a tomato, the user can correct the label before searching for recipes.
 
-## Technology Stack
-- **Frontend:** React.js, Tailwind CSS, Vite, React Router, Axios
-- **Backend API:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, Argon2id + JWT
-- **Computer Vision:** Multi-tier local vision engine combining 12-class fine-tuned YOLOv8m (`fridge2recipe_yolov8m_best.pt`), 63-class produce YOLOv8m (`fruit_vegetable_yolov8m.pt`), 30-class Smart-Fridge YOLO11n (`best.pt`), and optional open-vocabulary YOLOE-11m (`yoloe-11m-seg.pt` + offline `yoloe_food_pe.pt`), with optional Gemini Vision full-scan verification (`gemini-3.1-flash-lite`) when API-key assisted
-- **Embeddings & Retrieval:** Sentence Transformers (`all-MiniLM-L6-v2`) + ChromaDB
-- **Local Language Assistant:** Qwen2-1.5B-Instruct (4-bit GGUF via `llama-cpp-python`), grounded strictly in user-confirmed inventory and structured recipe data
-- **Relational Persistence:** SQLite with foreign keys, WAL mode, and anonymized (`detection_feedback`) correction telemetry
+## From photo to recipe
 
-## End-to-End Detection & Recommendation Workflow
-```
-Image Upload / Camera
-  -> OpenCV Image Preprocessing (EXIF orientation, RGB float normalization, bounded resize)
-  -> Multi-Model Local Detection (12-class Core + 63-class Produce + 30-class Fridge + Open-Vocab YOLOE)
-  -> Strict NMS + Overlap Suppression & Optional Gemini Vision Verification
-  -> Ingredient Verification (`Detected` / `Needs Verification` / `User Confirmed` / `Rejected`)
-  -> Confirmed Inventory (SQLite, isolated from Rejected & Unverified predictions)
-  -> Structured Recipe Matching + ChromaDB Semantic Similarity
-  -> Personalized Hybrid Recommendations + Local Qwen2-1.5B Cooking Assistant
-```
+1. The [scanner](../frontend/src/pages/ScannerPage.jsx) sends a photo to FastAPI. The [image processor](../backend/app/ai/image_processor.py) checks the format and dimensions, applies the camera orientation and prepares the image for detection.
+2. The [detector](../backend/app/ai/yolo_detector.py) combines predictions from the installed models and resolves overlapping boxes. Local crop verification can review ambiguous labels. Optional Gemini verification can send image data to an external service when enabled.
+3. The [review screen](../frontend/src/pages/ScanResultsPage.jsx) lets the user correct, add, reject and confirm items. The [inventory service](../backend/app/services/inventory_service.py) keeps fridge items separate from pantry staples.
+4. The [matching service](../backend/app/services/matching_service.py) compares ingredients against the catalog. The [recommendation service](../backend/app/services/recommendation_service.py) can also use preferences and ratings to rank dishes.
+5. The [cook-along screen](../frontend/src/pages/CookAlongPage.jsx) tracks progress through a recipe. The optional local assistant answers questions using recipe and inventory information.
 
-## Supported Food Categories
-Broad coverage across fruits, vegetables, leafy greens & herbs, eggs, dairy (`milk`, `cheese`, `butter`, `yogurt`, `paneer`), proteins (`chicken`, `meat`, `fish`, `shrimp`, `tofu`), bakery, and condiments/beverages (`apple`, `avocado`, `banana`, `beetroot`, `bell pepper`, `broccoli`, `cabbage`, `carrot`, `cauliflower`, `cucumber`, `eggplant`, `garlic`, `ginger`, `green onion`, `lemon`, `lettuce`, `mushroom`, `onion`, `orange`, `potato`, `radish`, `spinach`, `strawberry`, `tomato`, `zucchini`, etc.)
+## Where the data lives
 
-Plus manual inventory addition, region crop re-analysis (`POST /api/v1/scans/{scan_id}/crop-detect`), image rescanning (`POST /api/v1/scans/{scan_id}/rescan`), and separate pantry staples.
+| Store | Purpose |
+| --- | --- |
+| [SQLite](../backend/app/models) | Stores user accounts, scans, ingredient decisions, pantry items, recipes and ratings. [Alembic](../backend/alembic/versions) manages schema changes. |
+| [ChromaDB](../backend/app/ai/vector_store.py) | Stores recipe embeddings from MiniLM. Cosine similarity retrieves related dishes. Ingredient availability comes from the inventory and recipe records. |
+| Local filesystem | Holds uploaded photos, cropped regions, model files and training datasets. These stay out of Git. |
+
+## Local models
+
+The [settings](../.env.example) define the model paths. The trained food detector defaults to `aimodel/weights/fridge2recipe_yolov8m_best.pt`. Additional produce, packaged food and open-vocabulary detectors can extend its coverage. A loaded detector alone does not confirm which weights are installed.
+
+MiniLM supports semantic search. The optional Qwen cooking assistant uses a local GGUF file. Download the required weights and dependencies before an offline demo. To keep scans local, leave both `GEMINI_VISION_ENABLED` and `GEMINI_AUTO_ANALYZE_ON_SCAN` disabled.

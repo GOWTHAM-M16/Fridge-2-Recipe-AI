@@ -10,7 +10,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
-# Resolve repository root (`c:\Fridge-2-Recipe`) relative to `backend/app/core/config.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 

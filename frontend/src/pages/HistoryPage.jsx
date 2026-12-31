@@ -65,7 +65,7 @@ export default function HistoryPage() {
   return (
     <AppLayout
       title="Scan & Cooking History"
-      subtitle="Paginated private log of your refrigerator scans, Cook-Along sessions, and ratings."
+      subtitle="Review your fridge scans, cooking sessions and ratings."
     >
       <div className="mb-6 flex flex-wrap gap-2.5">
         <button

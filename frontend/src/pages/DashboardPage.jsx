@@ -54,7 +54,7 @@ export default function DashboardPage() {
   return (
     <AppLayout
       title={`Welcome, ${user?.full_name || user?.username || 'Chef'}`}
-      subtitle="Real-time overview of your refrigerator scans, verified ingredients, and culinary sessions."
+      subtitle="Your recent scans, confirmed ingredients and cooking activity."
       actions={
         <Link
           to="/scanner"
@@ -72,7 +72,7 @@ export default function DashboardPage() {
       )}
 
       {loading ? (
-        <LoadingSpinner label="Loading your kitchen telemetry..." />
+        <LoadingSpinner label="Loading your dashboard..." />
       ) : (
         <>
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -187,8 +187,7 @@ export default function DashboardPage() {
                   </div>
                 ) : (
                   <p className="text-sm leading-relaxed text-[#B0B0B0]">
-                    No dietary filters saved yet. Calibrate preferences to tailor
-                    recommendation rankings.
+                    Set dietary preferences to get recipe suggestions that fit your needs.
                   </p>
                 )}
 

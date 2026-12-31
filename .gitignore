@@ -34,9 +34,6 @@ htmlcov/
 
 # Node / Frontend
 node_modules/
-frontend/node_modules/
-frontend/dist/
-frontend/build/
 frontend/.vite/
 npm-debug.log*
 pnpm-debug.log*
@@ -48,6 +45,10 @@ pnpm-debug.log*
 *.db-journal
 *.db-wal
 *.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
 data/chromadb/*
 !data/chromadb/.gitkeep
 
@@ -67,12 +68,6 @@ aimodel/evaluation/runs/
 aimodel/evaluation/*.json
 aimodel/weights/*
 !aimodel/weights/.gitkeep
-ml_models/**/*.pt
-ml_models/**/*.pth
-ml_models/**/*.onnx
-ml_models/**/*.gguf
-ml_models/**/*.bin
-ml_models/**/*.safetensors
 ml_models/**/*.ts
 ml_models/vlm/
 runs/
@@ -99,7 +94,10 @@ backend/storage/crops/*
 !backend/storage/crops/.gitkeep
 
 # Backup Folders & Temporary Files
-.fridge-scanner-backup-v1/
+.fridge-scanner-backup*/
+FridgeScanner-*.zip
+FridgeComparison-*.json
+/testimg/
 backup/
 backups/
 *.bak

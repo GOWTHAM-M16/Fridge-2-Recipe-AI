@@ -1,4 +1,4 @@
-"""Phase 1 verification tests: structure, configuration, and backend health endpoint."""
+"""Project structure, configuration and backend health checks."""
 
 from pathlib import Path
 
@@ -11,7 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_expected_directory_structure_exists() -> None:
-    """Verify the modular Phase 1 folder hierarchy matches project architecture."""
+    """Verify the source directories, entry points and demo assets in a fresh checkout."""
     expected_dirs = [
         "backend/app/api/v1",
         "backend/app/core",
@@ -21,15 +21,12 @@ def test_expected_directory_structure_exists() -> None:
         "backend/app/repositories",
         "backend/app/services",
         "backend/app/ai",
-        "backend/app/database",
-        "frontend/public",
+        "frontend/public/images/recipes",
         "frontend/src/api",
-        "frontend/src/assets",
         "frontend/src/components",
         "frontend/src/context",
         "frontend/src/hooks",
         "frontend/src/pages",
-        "frontend/src/services",
         "frontend/src/utils",
         "aimodel/detection",
         "aimodel/vision",
@@ -49,12 +46,22 @@ def test_expected_directory_structure_exists() -> None:
         "storage/crops",
         "docs",
         "scripts",
+        "tests/fixtures/fridge",
         "tests/unit",
         "tests/integration",
     ]
     for rel_path in expected_dirs:
         assert (PROJECT_ROOT / rel_path).is_dir(), f"Missing directory: {rel_path}"
-    for rel_file in ["backend/main.py", "backend/requirements.txt", "docs/architecture.md"]:
+    for rel_file in [
+        "backend/main.py",
+        "backend/requirements.txt",
+        "backend/app/db/session.py",
+        "backend/app/db/init_db.py",
+        "frontend/src/api/client.js",
+        "frontend/src/utils/recipeImages.js",
+        "tests/fixtures/fridge/test_fridge.jpg",
+        "docs/architecture.md",
+    ]:
         assert (PROJECT_ROOT / rel_file).is_file(), f"Missing file: {rel_file}"
 
 

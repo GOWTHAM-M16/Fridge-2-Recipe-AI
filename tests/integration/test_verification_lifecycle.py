@@ -207,6 +207,7 @@ def test_real_fridge_photo_offline_yolo26n_and_cpu_fallback(tmp_path: Path) -> N
     """Verify real IMG1 (4).webp fridge photo end-to-end offline on RTX GPU + CPU fallback."""
     candidates = [
         PROJECT_ROOT / "aimodel" / "datasets" / "fridge_holdout_eval" / "images" / "IMG1 (4).webp",
+        PROJECT_ROOT / "tests" / "fixtures" / "fridge" / "IMG1 (4).webp",
         PROJECT_ROOT / "testimg" / "IMG1 (4).webp",
     ]
     fridge_sample = next((p for p in candidates if p.is_file()), candidates[0])

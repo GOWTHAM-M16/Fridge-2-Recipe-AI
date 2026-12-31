@@ -126,7 +126,7 @@ def test_local_vlm_graceful_disabled_missing_and_cpu_skip(tmp_path: Path, monkey
     dummy_items = [{"name": "tomato", "raw_label": "tomato", "confidence": 0.9, "bbox": [0, 0, 50, 50]}]
     assert (
         v_disabled.verify_detections(
-            cv2.imread(str(PROJECT_ROOT / "testing" / "test_fridge.jpg")),
+            cv2.imread(str(PROJECT_ROOT / "tests" / "fixtures" / "fridge" / "test_fridge.jpg")),
             dummy_items,
             normalize_fn=lambda x: x,
         )
@@ -156,7 +156,7 @@ def test_offline_yoloe_89_class_pe_loaded() -> None:
 
 def test_offline_crop_detect_fixes_red_bell_pepper_regression(tmp_path: Path) -> None:
     """Verify [14, 1032, 132, 1199] red bell pepper crop does not misclassify as broccoli offline."""
-    fridge_img = PROJECT_ROOT / "testing" / "test_fridge.jpg"
+    fridge_img = PROJECT_ROOT / "tests" / "fixtures" / "fridge" / "test_fridge.jpg"
     if not fridge_img.is_file():
         return
 
