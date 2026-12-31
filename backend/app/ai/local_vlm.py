@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 VISUAL_CONFUSION_TWINS: dict[str, list[str]] = {
     "apple": ["apple", "radish", "pomegranate", "tomato", "red onion"],
     "radish": ["radish", "red onion", "apple", "beetroot"],
+    "pomegranate": ["pomegranate", "apple", "radish", "strawberry", "tomato"],
     "tomato": ["tomato", "red bell pepper", "grapefruit", "beetroot", "radish", "orange"],
     "orange": ["orange", "grapefruit", "pomegranate", "cantaloupe", "lemon"],
     "lemon": ["lemon", "cantaloupe", "orange", "yellow bell pepper"],
@@ -63,6 +64,12 @@ SUPPORTED_CANONICAL_FOODS: set[str] = {
 }
 
 _CHECK_TEMPLATE_ITEM = "__ITEM__"
+
+
+def _primary_name(item: dict[str, Any]) -> str:
+    # Fusion annotations such as "strawberry (conflict: apple)" are metadata.
+    label = str(item.get("raw_label") or item.get("name") or "")
+    return label.split(" (conflict:", 1)[0].split("/", 1)[0].strip().lower()
 
 
 class LocalVLMVerifier:
@@ -223,7 +230,9 @@ class LocalVLMVerifier:
 
             with torch.inference_mode():
                 po = vlm(**inp, use_cache=True)
-                kv_base = po.past_key_values
+                kv_base = getattr(po, "cache", None)
+                if kv_base is None:
+                    kv_base = po.past_key_values
                 kv1 = copy.deepcopy(kv_base)
                 am1 = torch.cat([inp["attention_mask"], sfx_p["attention_mask"]], dim=1)
                 out1 = vlm(input_ids=sfx_p["input_ids"], attention_mask=am1, cache=kv1, use_cache=False)
@@ -326,7 +335,7 @@ class LocalVLMVerifier:
         # Prioritize genuine visual-twin risks, T3 produce/chicken, COCO containers, and conflicts.
         prio: list[tuple[float, int]] = []
         for i, item in enumerate(candidates):
-            raw_base = str(item.get("raw_label", "")).split("/")[0].strip().lower()
+            raw_base = _primary_name(item)
             canon = str(item.get("name", "")).strip().lower()
             conf = float(item.get("confidence", 0.0))
             tier = str(item.get("tier", ""))
@@ -378,7 +387,7 @@ class LocalVLMVerifier:
             bx = item["bbox"]
             bw = max(1.0, bx[2] - bx[0])
             bh = max(1.0, bx[3] - bx[1])
-            raw_base = str(item.get("raw_label", "")).split("/")[0].strip().lower()
+            raw_base = _primary_name(item)
             canon = str(item.get("name", "")).strip().lower()
             tier = str(item.get("tier", ""))
             alts = [str(a).split("/")[0].strip().lower() for a in item.get("alts", ())]
@@ -418,6 +427,7 @@ class LocalVLMVerifier:
             force_twins = (
                 bool(item.get("conflict", False))
                 or raw_base in {"green chilly", "cabbage", "bowl", "bottle", "yellow bell pepper"}
+                or raw_base in {"apple", "strawberry", "radish", "pomegranate"}
                 or (canon == "tomato" and bh / bw >= 1.15)
                 or (raw_base == "egg" and tier == "T4")
             )
